@@ -12,7 +12,9 @@ function recordRawHeader(
   args: HeaderTuple,
   behavior: SetHeaderBehavior
 ) {
-  ensureRawHeadersSymbol(headers, [])
+  // Headers created natively (e.g. by "fetch()") have no raw headers yet.
+  // Start from the headers they already hold.
+  ensureRawHeadersSymbol(headers, Array.from(headers))
   const rawHeaders = Reflect.get(headers, kRawHeaders) as RawHeaders
 
   if (behavior === 'set') {
@@ -246,10 +248,13 @@ export function recordRawFetchHeaders(): () => void {
         const response = Reflect.construct(target, args, newTarget)
 
         if (typeof args[1] === 'object' && args[1].headers != null) {
-          ensureRawHeadersSymbol(
-            response.headers,
-            inferRawHeaders(args[1].headers)
-          )
+          const rawHeaders = inferRawHeaders(args[1].headers)
+
+          // Natively created headers have nothing recorded. Defining an empty
+          // list would make copies of "response.headers" empty.
+          if (rawHeaders.length > 0) {
+            ensureRawHeadersSymbol(response.headers, rawHeaders)
+          }
         }
 
         return response

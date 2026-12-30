@@ -336,3 +336,24 @@ it('ignores extra internal arguments passed to .set() and .append()', () => {
     ['X-Append-Header', 'append-value'],
   ])
 })
+
+it('keeps the headers when copying a response created from a native response', () => {
+  // Created before patching, so it has no recorded raw headers
+  // (the same as the responses returned from "fetch()").
+  const native = new Response(null, { headers: { 'X-Native': 'yes' } })
+
+  recordRawFetchHeaders()
+  const copy = new Response(null, native)
+
+  expect(new Headers(copy.headers).get('X-Native')).toBe('yes')
+})
+
+it('keeps the existing headers when appending to natively created headers', () => {
+  const native = new Response(null, { headers: { 'X-Native': 'yes' } })
+
+  recordRawFetchHeaders()
+  native.headers.append('X-Custom', 'yes')
+
+  expect(new Headers(native.headers).get('X-Native')).toBe('yes')
+  expect(new Headers(native.headers).get('X-Custom')).toBe('yes')
+})
